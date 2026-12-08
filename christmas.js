@@ -92,6 +92,106 @@
   let cycleIndex = 0;
   let rafId = null;
 
+  // Pre-defined ornaments for the little Christmas tree (relative offsets)
+  const treeLights = [
+    { dx: -4, dy: -36, color: '#ff4d6d', phase: 0.2 },
+    { dx: 5,  dy: -31, color: '#ffd166', phase: 1.4 },
+    { dx: -9, dy: -24, color: '#4cc9f0', phase: 2.6 },
+    { dx: 2,  dy: -22, color: '#ff595e', phase: 3.8 },
+    { dx: 10, dy: -19, color: '#80ed99', phase: 0.9 },
+    { dx: -13, dy: -12, color: '#ffd166', phase: 2.1 },
+    { dx: -2, dy: -10, color: '#f72585', phase: 4.5 },
+    { dx: 9,  dy: -9,  color: '#4cc9f0', phase: 5.2 }
+  ];
+
+  function drawStar(cx, cy, spikes, outerR, innerR) {
+    let rot = (Math.PI / 2) * 3;
+    const step = Math.PI / spikes;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - outerR);
+    for (let i = 0; i < spikes; i++) {
+      ctx.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
+      rot += step;
+      ctx.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
+      rot += step;
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  /**
+   * Draws a crisp, festive little Christmas tree in the bottom-right above the profile footer.
+   */
+  function drawChristmasTree(now) {
+    const cx = width - 34;   // tucked cleanly on the right side
+    const baseY = height - 68; // sits just above the bottom user profile bar
+
+    ctx.save();
+
+    // Soft snow mound under the tree
+    const snowGrad = ctx.createRadialGradient(cx, baseY + 3, 2, cx, baseY + 3, 28);
+    snowGrad.addColorStop(0, 'rgba(220, 240, 255, 0.35)');
+    snowGrad.addColorStop(1, 'rgba(220, 240, 255, 0)');
+    ctx.fillStyle = snowGrad;
+    ctx.beginPath();
+    ctx.ellipse(cx, baseY + 3, 26, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Trunk
+    ctx.fillStyle = '#5c3a21';
+    ctx.fillRect(cx - 3.5, baseY - 7, 7, 9);
+
+    // 3 layered frosted pine tiers
+    const tiers = [
+      { topY: baseY - 29, botY: baseY - 6,  halfW: 21 },
+      { topY: baseY - 41, botY: baseY - 19, halfW: 16.5 },
+      { topY: baseY - 52, botY: baseY - 32, halfW: 11.5 }
+    ];
+
+    for (const tier of tiers) {
+      const grad = ctx.createLinearGradient(cx, tier.topY, cx, tier.botY);
+      grad.addColorStop(0, '#1b6b46');
+      grad.addColorStop(1, '#0d3b27');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(cx, tier.topY);
+      ctx.lineTo(cx - tier.halfW, tier.botY);
+      ctx.lineTo(cx + tier.halfW, tier.botY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Subtle icy snow rim along the pine edges
+      ctx.strokeStyle = 'rgba(215, 240, 255, 0.38)';
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+    }
+
+    // Twinkling Christmas ornaments / fairy lights
+    for (const light of treeLights) {
+      const pulse = 0.55 + 0.45 * Math.sin(now * 0.004 + light.phase);
+      ctx.save();
+      ctx.shadowColor = light.color;
+      ctx.shadowBlur = 6 * pulse;
+      ctx.globalAlpha = 0.55 + 0.45 * pulse;
+      ctx.fillStyle = light.color;
+      ctx.beginPath();
+      ctx.arc(cx + light.dx, baseY + light.dy, 1.9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Glowing gold star on top
+    const starPulse = 0.7 + 0.3 * Math.sin(now * 0.0035);
+    ctx.save();
+    ctx.shadowColor = '#ffd166';
+    ctx.shadowBlur = 10 * starPulse;
+    ctx.fillStyle = '#ffe082';
+    drawStar(cx, baseY - 54, 5, 5.5, 2.3);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
   function randomEdgeRoot() {
     const edge = Math.floor(Math.random() * 4);
     if (edge === 0) return { x: rand(0, width), y: 0, angle: rand(Math.PI * 0.22, Math.PI * 0.78) };
@@ -205,25 +305,22 @@
     }
   }
 
-  /**
-   * Layered snowfall: background fine flakes + midground + larger foreground flakes with sway.
-   */
   function generateSnowfall() {
     snowflakes = [];
     const count = 95;
     for (let i = 0; i < count; i++) {
-      const layer = Math.random(); // 0..1 depth
+      const layer = Math.random();
       const r = layer < 0.55 ? rand(0.9, 1.8) : layer < 0.88 ? rand(1.9, 3.0) : rand(3.1, 4.4);
       snowflakes.push({
         x: Math.random() * width,
         y: Math.random() * height,
         r,
-        vy: 0.35 + layer * 1.15,        // larger foreground flakes fall faster
-        swayAmp: rand(0.25, 0.85),      // gentle side-to-side breeze
+        vy: 0.35 + layer * 1.15,
+        swayAmp: rand(0.25, 0.85),
         swaySpeed: rand(0.01, 0.03),
         phase: rand(0, Math.PI * 2),
         alpha: 0.35 + layer * 0.55,
-        isSoft: layer > 0.72            // soft radial glow for closer flakes
+        isSoft: layer > 0.72
       });
     }
   }
@@ -316,7 +413,10 @@
     }
     ctx.restore();
 
-    // 3. Continuous layered snowfall
+    // 3. Little glowing Christmas tree
+    drawChristmasTree(now);
+
+    // 4. Continuous layered snowfall
     for (let i = 0; i < snowflakes.length; i++) {
       const f = snowflakes[i];
       f.phase += f.swaySpeed;
