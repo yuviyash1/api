@@ -76,7 +76,7 @@
   const ctx = canvas.getContext('2d');
   const rand = (min, max) => Math.random() * (max - min) + min;
 
-  // Slower, smoother loop timing (ms)
+  // Crack loop timing (ms)
   const GROW_MS = 9500;
   const HOLD_MS = 3200;
   const FADE_MS = 1600;
@@ -86,26 +86,17 @@
   let height = 1;
   let crackSegments = [];
   let rimePatches = [];
-  let snowParticles = [];
+  let snowflakes = [];
   let maxOrder = 1;
   let cycleStart = performance.now();
   let cycleIndex = 0;
   let rafId = null;
 
-  /**
-   * Picks a random root point on any of the 4 edges and aims it inward/across.
-   */
   function randomEdgeRoot() {
-    const edge = Math.floor(Math.random() * 4); // 0=top, 1=right, 2=bottom, 3=left
-    if (edge === 0) {
-      return { x: rand(0, width), y: 0, angle: rand(Math.PI * 0.22, Math.PI * 0.78) };
-    }
-    if (edge === 1) {
-      return { x: width, y: rand(0, height), angle: rand(Math.PI * 0.68, Math.PI * 1.32) };
-    }
-    if (edge === 2) {
-      return { x: rand(0, width), y: height, angle: rand(-Math.PI * 0.78, -Math.PI * 0.22) };
-    }
+    const edge = Math.floor(Math.random() * 4);
+    if (edge === 0) return { x: rand(0, width), y: 0, angle: rand(Math.PI * 0.22, Math.PI * 0.78) };
+    if (edge === 1) return { x: width, y: rand(0, height), angle: rand(Math.PI * 0.68, Math.PI * 1.32) };
+    if (edge === 2) return { x: rand(0, width), y: height, angle: rand(-Math.PI * 0.78, -Math.PI * 0.22) };
     return { x: 0, y: rand(0, height), angle: rand(-Math.PI * 0.32, Math.PI * 0.32) };
   }
 
@@ -131,7 +122,6 @@
 
     if (endX < -10 || endX > width + 10 || endY < -10 || endY > height + 10) return;
 
-    // Continue main fracture
     buildIceCrack(
       endX,
       endY,
@@ -144,7 +134,6 @@
       targetAngle
     );
 
-    // Crystalline fracture forks
     if (depth < 3 && Math.random() < 0.34) {
       const sign = Math.random() < 0.5 ? -1 : 1;
       const forkAngle = nextAngle + sign * rand(0.7, 1.15);
@@ -161,7 +150,6 @@
       );
     }
 
-    // Hairline micro-splinter
     if (depth < 2 && Math.random() < 0.22) {
       const sign = Math.random() < 0.5 ? -1 : 1;
       const splinterAngle = nextAngle + sign * rand(1.0, 1.45);
@@ -182,7 +170,6 @@
     rimePatches = [];
     maxOrder = 1;
 
-    // 1. 4–5 long edge-to-edge cracks from completely random roots each cycle
     const longCount = Math.floor(rand(4, 6));
     for (let i = 0; i < longCount; i++) {
       const root = randomEdgeRoot();
@@ -200,7 +187,6 @@
       );
     }
 
-    // 2. 2–3 shorter random secondary edge cracks
     const shortCount = Math.floor(rand(2, 4));
     for (let i = 0; i < shortCount; i++) {
       const root = randomEdgeRoot();
@@ -219,18 +205,25 @@
     }
   }
 
-  function generateSnow() {
-    snowParticles = [];
-    for (let i = 0; i < 85; i++) {
-      snowParticles.push({
+  /**
+   * Layered snowfall: background fine flakes + midground + larger foreground flakes with sway.
+   */
+  function generateSnowfall() {
+    snowflakes = [];
+    const count = 95;
+    for (let i = 0; i < count; i++) {
+      const layer = Math.random(); // 0..1 depth
+      const r = layer < 0.55 ? rand(0.9, 1.8) : layer < 0.88 ? rand(1.9, 3.0) : rand(3.1, 4.4);
+      snowflakes.push({
         x: Math.random() * width,
         y: Math.random() * height,
-        r: rand(0.5, 1.35),
-        alpha: rand(0.14, 0.48),
-        vx: rand(-0.08, 0.06),
-        vy: rand(0.12, 0.34),
+        r,
+        vy: 0.35 + layer * 1.15,        // larger foreground flakes fall faster
+        swayAmp: rand(0.25, 0.85),      // gentle side-to-side breeze
+        swaySpeed: rand(0.01, 0.03),
         phase: rand(0, Math.PI * 2),
-        twinkle: rand(0.02, 0.045)
+        alpha: 0.35 + layer * 0.55,
+        isSoft: layer > 0.72            // soft radial glow for closer flakes
       });
     }
   }
@@ -252,11 +245,10 @@
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       generateFrozenCracks();
-      generateSnow();
+      generateSnowfall();
     }
   }
 
-  // Gentler ease-out so the crack creeps steadily instead of rushing at the start
   const easeOutQuad = (t) => 1 - (1 - t) * (1 - t);
 
   function render(now) {
@@ -266,7 +258,7 @@
     const currentCycle = Math.floor(totalElapsed / TOTAL_MS);
     if (currentCycle !== cycleIndex) {
       cycleIndex = currentCycle;
-      generateFrozenCracks(); // new random roots & fractures every loop
+      generateFrozenCracks();
     }
 
     const t = totalElapsed % TOTAL_MS;
@@ -284,7 +276,7 @@
 
     ctx.clearRect(0, 0, width, height);
 
-    // 1. Frosted rime haze at each random root
+    // 1. Frosted rime haze at random roots
     for (let i = 0; i < rimePatches.length; i++) {
       const rp = rimePatches[i];
       const radius = rp.r * (0.25 + 0.75 * growth);
@@ -324,24 +316,32 @@
     }
     ctx.restore();
 
-    // 3. Light drifting ice dust
-    for (let i = 0; i < snowParticles.length; i++) {
-      const p = snowParticles[i];
-      p.x += p.vx;
-      p.y += p.vy;
-      p.phase += p.twinkle;
+    // 3. Continuous layered snowfall
+    for (let i = 0; i < snowflakes.length; i++) {
+      const f = snowflakes[i];
+      f.phase += f.swaySpeed;
+      f.y += f.vy;
+      f.x += Math.sin(f.phase) * f.swayAmp;
 
-      if (p.y > height + 3) {
-        p.y = -3;
-        p.x = Math.random() * width;
+      if (f.y > height + f.r + 2) {
+        f.y = -f.r - 2;
+        f.x = Math.random() * width;
       }
-      if (p.x < -3) p.x = width + 3;
-      if (p.x > width + 3) p.x = -3;
+      if (f.x < -f.r - 2) f.x = width + f.r;
+      if (f.x > width + f.r + 2) f.x = -f.r;
 
-      const a = p.alpha * (0.55 + 0.45 * Math.sin(p.phase));
-      ctx.fillStyle = `rgba(235, 246, 255, ${a.toFixed(3)})`;
+      if (f.isSoft) {
+        const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r);
+        g.addColorStop(0, `rgba(255, 255, 255, ${f.alpha.toFixed(3)})`);
+        g.addColorStop(0.55, `rgba(220, 240, 255, ${(f.alpha * 0.55).toFixed(3)})`);
+        g.addColorStop(1, 'rgba(220, 240, 255, 0)');
+        ctx.fillStyle = g;
+      } else {
+        ctx.fillStyle = `rgba(240, 248, 255, ${f.alpha.toFixed(3)})`;
+      }
+
       ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
       ctx.fill();
     }
 
