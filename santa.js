@@ -25,7 +25,7 @@
     greetingEl.style.display = prevGreetingDisplay;
   }
 
-  const durationMs = 8000; // Single pass duration (8 seconds)
+  const durationMs = 20000; // Single pass duration (8 seconds)
   const delayMs = Math.floor(Math.random() * (20000 - 5000 + 1)) + 5000;
   console.log(`[Santa] Scheduled once in ${(delayMs / 1000).toFixed(1)}s...`);
 
