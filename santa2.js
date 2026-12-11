@@ -4,7 +4,7 @@
     return;
   }
 
-  const santaUrl = 'https://img.magnific.com/free-vector/cheerful-cartoon-santa-claus-greeting-christmas-celebration_1308-153957.jpg';
+  const santaUrl = 'https://ats.ardon.in/logo/santa.gif';
 
   // 1. Clean up any previously added Santas
   document.querySelectorAll('.santa-outside-icon, .santa-badge-icon').forEach(el => el.remove());
