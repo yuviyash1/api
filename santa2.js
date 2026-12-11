@@ -19,20 +19,25 @@
     return;
   }
 
-  // Walk up until we reach the direct child of the header row
+  // 3. Walk up until parentElement is the common header row containing "Search Candidates"
   let todayContainer = textEl;
   while (
     todayContainer.parentElement &&
-    !todayContainer.parentElement.textContent.includes('Export CSV')
+    !todayContainer.parentElement.textContent.includes('Search Candidates')
   ) {
     todayContainer = todayContainer.parentElement;
   }
 
   const headerRow = todayContainer.parentElement;
+  if (!headerRow) {
+    console.error('Could not locate the header row.');
+    return;
+  }
+
   headerRow.style.display = 'flex';
   headerRow.style.alignItems = 'center';
 
-  // Walk up from headerRow to grab the real visible page/section background color
+  // 4. Sample the real visible background color behind the header row
   const getEffectiveBg = (el) => {
     let curr = el;
     while (curr) {
@@ -42,7 +47,7 @@
       }
       curr = curr.parentElement;
     }
-    return '#f4f6f9'; // fallback light gray
+    return '#f4f6f9';
   };
 
   const parentBg = getEffectiveBg(headerRow);
@@ -54,7 +59,7 @@
       display: 'inline-flex',
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: parentBg, // Matches the exact page background
+      backgroundColor: parentBg,
       margin: '0 8px',
       flexShrink: '0',
       borderRadius: '6px',
@@ -70,8 +75,8 @@
       width: 'auto',
       display: 'block',
       objectFit: 'contain',
-      mixBlendMode: 'multiply', // Multiplies white (#fff) with parentBg -> transparent effect
-      filter: 'contrast(1.06) brightness(1.03)', // Ensures near-white GIF pixels clip to pure white before multiplying
+      mixBlendMode: 'multiply',
+      filter: 'contrast(1.06) brightness(1.03)',
       transform: flip ? 'scaleX(-1)' : 'none'
     });
 
@@ -79,7 +84,7 @@
     return wrap;
   };
 
-  // 3. Insert outside the container
+  // 5. Insert on the left and right of the "Today Sourced" pill
   headerRow.insertBefore(createSanta(false), todayContainer);
   todayContainer.insertAdjacentElement('afterend', createSanta(true));
 })();
