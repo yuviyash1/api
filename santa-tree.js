@@ -39,7 +39,7 @@
   // 2. Sizing: everything scales with the card height
   const H = blueCard.offsetHeight || 150;
   const S = Math.min(1.25, Math.max(0.6, H / 150));
-  const GROUND = Math.round(12 * S);
+  const GROUND = Math.round(12 * S); // height of the snowy ground strip
 
   // 3. Styles
   const style = document.createElement('style');
@@ -90,7 +90,7 @@
     .ats-grow-tree.is-chopped {
       animation: none;
       transition: transform 0.7s cubic-bezier(0.55, 0.06, 0.68, 0.19), opacity 0.5s ease 0.35s;
-      transform: rotate(-88deg) scale(0.95);
+      transform: rotate(88deg) scale(0.95);
       opacity: 0;
     }
     .ats-bulb { animation: atsLightBlink 1.4s ease-in-out infinite; }
@@ -105,7 +105,6 @@
     @keyframes atsBubbleIn { 0% { transform: scale(0) translateY(6px); opacity: 0; } 100% { transform: scale(1) translateY(0); opacity: 1; } }
 
     .ats-lumber-santa { position: absolute; transform-origin: bottom center; filter: drop-shadow(0 2px 4px rgba(0,0,0,.3)); }
-    .ats-santa-flip { transform-origin: center center; transform: scaleX(var(--dir, -1)); }
     .ats-santa-inner { transform-origin: bottom center; }
     .ats-lumber-santa.is-walking .ats-santa-inner { animation: atsWalkBob 0.34s ease-in-out infinite; }
     .ats-lumber-santa.is-chopping .ats-santa-inner { animation: atsBodyLean 0.36s ease-in-out infinite; }
@@ -116,10 +115,10 @@
     .ats-lumber-santa.is-chopping .ats-santa-axe-arm { animation: atsAxeChop 0.36s ease-in-out infinite; }
 
     .ats-bubble {
-      position: absolute; right: 35%; bottom: 100%; white-space: nowrap;
+      position: absolute; left: 50%; bottom: 100%; white-space: nowrap;
       background: #fff; color: #b91c1c; font: 700 11px/1 system-ui, sans-serif;
       padding: 4px 8px; border-radius: 10px; margin-bottom: 2px;
-      transform-origin: bottom right; animation: atsBubbleIn 0.35s ease-out forwards;
+      transform-origin: bottom left; animation: atsBubbleIn 0.35s ease-out forwards;
     }
 
     /* ---------- chips, puffs, gifts ---------- */
@@ -233,29 +232,29 @@
     const w = blueCard.offsetWidth || 600;
     ambient.innerHTML = '';
 
-    // Twinkling stars concentrated on the right side
-    const starCount = Math.max(5, Math.round(w / 100));
+    // Twinkling stars in the top area
+    const starCount = Math.max(5, Math.round(w / 90));
     for (let i = 0; i < starCount; i++) {
       const s = document.createElement('span');
       s.className = 'ats-star';
-      s.style.left = `${rand(48, 98).toFixed(1)}%`;
-      s.style.top = `${rand(4, 42).toFixed(1)}%`;
+      s.style.left = `${rand(2, 98).toFixed(1)}%`;
+      s.style.top = `${rand(4, 40).toFixed(1)}%`;
       s.style.animationDelay = `${rand(0, 2.6).toFixed(2)}s`;
       s.style.animationDuration = `${rand(1.8, 3.4).toFixed(2)}s`;
       ambient.appendChild(s);
     }
 
-    // Falling snow across the right half
-    const flakeCount = Math.min(55, Math.round(w / 16));
+    // Falling snow
+    const flakeCount = Math.min(70, Math.round(w / 14));
     for (let i = 0; i < flakeCount; i++) {
       const f = document.createElement('span');
       const size = rand(2, 4.5);
       f.className = 'ats-flake';
       f.style.width = f.style.height = `${size.toFixed(1)}px`;
-      f.style.left = `${rand(45, 100).toFixed(1)}%`;
+      f.style.left = `${rand(0, 100).toFixed(1)}%`;
       f.style.opacity = rand(0.5, 0.95).toFixed(2);
       f.style.setProperty('--fall', `${H - GROUND + 4}px`);
-      f.style.setProperty('--drift', `${rand(-26, 26).toFixed(0)}px`);
+      f.style.setProperty('--drift', `${rand(-30, 30).toFixed(0)}px`);
       f.style.animationDuration = `${rand(4, 9).toFixed(1)}s`;
       f.style.animationDelay = `-${rand(0, 9).toFixed(1)}s`;
       ambient.appendChild(f);
@@ -281,24 +280,23 @@
       chip.style.left = `${xPx}px`;
       chip.style.bottom = `${baseY}px`;
       chip.style.background = colors[i % colors.length];
-      chip.style.setProperty('--dx', `${(Math.random() * 54 - 34).toFixed(0)}px`);
+      chip.style.setProperty('--dx', `${(Math.random() * 54 - 20).toFixed(0)}px`);
       chip.style.setProperty('--dy', `${-(Math.random() * 30 + 10).toFixed(0)}px`);
       stage.appendChild(chip);
       setTimeout(() => chip.remove(), 650);
     }
   };
 
-  // Trees positioned exclusively on the right side
   const treeConfigs = [
-    { pct: 0.56, height: 58 },
-    { pct: 0.67, height: 72 },
+    { pct: 0.54, height: 58 },
+    { pct: 0.66, height: 72 },
     { pct: 0.78, height: 64 },
-    { pct: 0.89, height: 78 },
+    { pct: 0.90, height: 78 },
   ];
 
   const baseY = GROUND - 2;
 
-  // 6. Static scene for reduced motion
+  // 6. Static scene for people who prefer reduced motion
   const renderStatic = () => {
     buildAmbient();
     stage = document.createElement('div');
@@ -317,7 +315,7 @@
     });
   };
 
-  // 7. Main animation loop (right-side entry & exit)
+  // 7. Main animation loop
   const runCycle = async () => {
     buildAmbient();
 
@@ -329,7 +327,7 @@
 
       const cardWidth = blueCard.offsetWidth || 600;
 
-      // Step 1: plant and grow trees one by one on the right side
+      // Step 1: plant and grow trees one by one
       const trees = treeConfigs.map(cfg => {
         const h = Math.round(cfg.height * S);
         const w = Math.round(h * 0.78);
@@ -351,27 +349,31 @@
       await wait(1200);
       if (!alive()) return;
 
-      // Step 2: Santa enters from the right side facing left
+      // Step 2: Santa walks in from the left
       const sw = Math.round(58 * S), sh = Math.round(68 * S);
       const santa = document.createElement('div');
       santa.className = 'ats-lumber-santa is-walking';
       santa.style.bottom = `${baseY}px`;
       santa.style.width = `${sw}px`;
       santa.style.height = `${sh}px`;
-      santa.style.setProperty('--dir', '-1');
-      santa.innerHTML = `<div class="ats-santa-flip"><div class="ats-santa-inner">${getSantaSVG(sw, sh)}</div></div>`;
+      santa.innerHTML = `<div class="ats-santa-inner">${getSantaSVG(sw, sh)}</div>`;
       stage.appendChild(santa);
 
-      let currentX = cardWidth + 10;
+      // Start near the right-hand scene (clear of the text) and fade in
+      let currentX = Math.round(cardWidth * 0.36) - sw;
       santa.style.left = `${currentX}px`;
+      santa.style.opacity = '0';
+      santa.style.transition = 'opacity 0.5s ease';
+      void santa.offsetWidth;
+      santa.style.opacity = '1';
 
       const moveSantaTo = async (targetX) => {
         const distance = Math.abs(targetX - currentX);
         const duration = Math.max(450, distance * 6.5);
-        santa.style.setProperty('--dir', targetX <= currentX ? '-1' : '1');
         santa.classList.remove('is-chopping');
         santa.classList.add('is-walking');
-        santa.style.transition = `left ${duration}ms linear`;
+        santa.style.transition = `left ${duration}ms linear, opacity 0.5s ease`;
+        // force reflow so the transition starts from the current position
         void santa.offsetWidth;
         santa.style.left = `${targetX}px`;
         currentX = targetX;
@@ -379,14 +381,13 @@
         santa.classList.remove('is-walking');
       };
 
-      // Step 3: walk from rightmost tree to leftmost tree on the right side
+      // Step 3: walk to each tree, chop it, drop a gift on the stump
       let giftIndex = 0;
-      const orderedTrees = [...trees].reverse();
-      for (const t of orderedTrees) {
+      for (const t of trees) {
         if (!alive()) return;
-        await moveSantaTo(t.x - Math.round(sw * 0.12));
+        await moveSantaTo(t.x - Math.round(sw * 0.88));
 
-        // greet before the first chop
+        // greet with a bubble before the very first chop
         if (giftIndex === 0) {
           const bubble = document.createElement('div');
           bubble.className = 'ats-bubble';
@@ -402,16 +403,16 @@
           t.el.classList.remove('is-hit');
           void t.el.offsetWidth;
           t.el.classList.add('is-hit');
-          spawnPuff(t.x + 4, baseY + 6 * S, ['#ffffff', '#c58a52', '#ffffff', '#16a34a']);
+          spawnPuff(t.x - 4, baseY + 6 * S, ['#ffffff', '#c58a52', '#ffffff', '#16a34a']);
           await wait(170);
         }
         santa.classList.remove('is-chopping');
 
-        // tree topples leftward and fades
+        // tree topples to the right and fades
         t.el.classList.remove('is-hit');
         t.el.classList.add('is-chopped');
 
-        // present pops up on the stump
+        // a present pops up where the tree stood
         const giftSize = Math.round(22 * S);
         const gift = document.createElement('div');
         gift.className = 'ats-gift';
@@ -423,7 +424,7 @@
         await wait(650);
       }
 
-      // Step 4: Santa turns around and exits back off the right edge
+      // Step 4: Santa heads off to the right, gifts linger, then fade out and restart
       await moveSantaTo(cardWidth + sw + 20);
       await wait(900);
       if (!alive()) return;
