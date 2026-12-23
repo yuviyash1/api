@@ -77,9 +77,9 @@
   const rand = (min, max) => Math.random() * (max - min) + min;
 
   // Crack loop timing (ms)
-  const GROW_MS = 20000;
-  const HOLD_MS = 1000;
-  const FADE_MS = 1600;
+  const GROW_MS = 2000;
+  const HOLD_MS = 2000;
+  const FADE_MS = 2000;
   const TOTAL_MS = GROW_MS + HOLD_MS + FADE_MS;
 
   let width = 1;
