@@ -78,7 +78,7 @@
 
   // Crack loop timing (ms)
   const GROW_MS = 2000;
-  const HOLD_MS = 2000;
+  const HOLD_MS = 1000;
   const FADE_MS = 2000;
   const TOTAL_MS = GROW_MS + HOLD_MS + FADE_MS;
 
