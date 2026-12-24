@@ -1,4 +1,4 @@
-/* Santa Ride: Search + View Candidate pages. Click-through; toggle with the button or Alt+S. */
+/* Santa Ride: Search + View Candidate pages. Click-through; Alt+S hides or shows him. */
 (function () {
   'use strict';
   if (window.__santaRide) return;
@@ -9,6 +9,7 @@
     facesRight: true,   // set to false if Santa flies backwards
     width: 170,         // px
     speed: 230,         // px per second
+    gifSpeed: 1.3,      // leg movement: 1 = the GIF's own pace, higher = faster
     whiteCutoff: 232,   // lower it if a white halo remains; raise it if pale parts vanish
     firstWait: [10, 20], // seconds before the first crossing
     nextWait: [10, 15],  // seconds between crossings, counted after Santa leaves
@@ -47,7 +48,7 @@
     }
     var canvas = document.createElement('canvas');
     canvas.style.cssText = 'display:block;width:100%';
-    var ctx = canvas.getContext('2d', { willReadFrequently: true });
+    var ctx = canvas.getContext('2d');
     fetch(CFG.img).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.arrayBuffer();
@@ -65,11 +66,18 @@
         f.close();
       }
       canvas.width = frames[0].c.width; canvas.height = frames[0].c.height;
-      (function play(i) {
+      var total = frames.reduce(function (t, f) { return t + f.ms; }, 0), shown = -1, start = null;
+      console.info('Santa GIF: ' + n + ' frames, ' + Math.round(n * 1000 / total) + ' per second');
+      (function play(now) {
+        requestAnimationFrame(play);
+        if (start === null) start = now || 0;
+        var t = (((now || 0) - start) * CFG.gifSpeed) % total, i = 0;
+        while (i < n - 1 && t >= frames[i].ms) t -= frames[i++].ms;
+        if (i === shown) return;
+        shown = i;
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(frames[i].c, 0, 0);
-        if (frames.length > 1) setTimeout(play, frames[i].ms, (i + 1) % frames.length);
-      })(0);
+      })();
     }).catch(function (e) { console.warn('Santa image failed:', e); });
     return { el: canvas, blend: false };
   }
@@ -81,7 +89,6 @@
 
     var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     var on = !reduce;
-    try { var s = localStorage.getItem('santaRide'); if (s !== null) on = s === '1'; } catch (e) {}
 
     var css = document.createElement('style');
     css.textContent =
@@ -91,9 +98,7 @@
       '.sr-bit{position:absolute;pointer-events:none;will-change:transform,opacity}' +
       '.sr-say{position:absolute;white-space:nowrap;background:#fff;color:#991b1b;border:2px solid #dc2626;' +
       'border-radius:14px;padding:4px 10px;font:700 12px system-ui,sans-serif;box-shadow:0 4px 12px #0003;' +
-      'opacity:0;transition:opacity .3s}' +
-      '.sr-btn{position:fixed;left:250px;bottom:14px;z-index:' + CFG.z + ';border:1px solid #fecaca;background:#fff;' +
-      'border-radius:999px;padding:5px 11px;font:700 12px system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 8px #0002}';
+      'opacity:0;transition:opacity .3s}';
     document.head.appendChild(css);
 
     var layer = document.createElement('div'); layer.className = 'sr-layer'; layer.setAttribute('aria-hidden', 'true');
@@ -101,9 +106,8 @@
     var art = makeSanta(); santa.appendChild(art.el);
     if (art.blend) santa.style.mixBlendMode = 'multiply';
     var say = document.createElement('div'); say.className = 'sr-say';
-    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'sr-btn';
     layer.appendChild(santa); layer.appendChild(say);
-    document.body.appendChild(layer); document.body.appendChild(btn);
+    document.body.appendChild(layer);
 
     var W = function () { return innerWidth; }, H = function () { return innerHeight; };
     var pos = { x: -CFG.width, y: H() * 0.25 }, dir = 1, seg = null, scene = 0, last = 0, trail = 0, sayUntil = 0, raf = 0, tilt = 0;
@@ -142,8 +146,10 @@
       var el = document.querySelector('aside');
       return el ? Math.max(0, el.getBoundingClientRect().right) : 0;
     }
+    var lastEdge = -1;
     function clip() {
-      layer.style.clipPath = 'inset(0 0 0 ' + sidebarEdge() + 'px)';
+      var edge = sidebarEdge();
+      if (edge !== lastEdge) { lastEdge = edge; layer.style.clipPath = 'inset(0 0 0 ' + edge + 'px)'; }
     }
     santa.style.visibility = 'hidden';
 
@@ -154,7 +160,7 @@
       var r = sel && box(sel), done = false;
       var R = Math.max(40, Math.min(100, H() / 7));
       // Height each style needs above (up) and below (down) its base line
-      var up = { wave: 80, ride: 16, gift: 0, loop: 0 }[style];
+      var up = { wave: 80, ride: 10, gift: 0, loop: 0 }[style];
       var down = { wave: 80, ride: 0, gift: 100, loop: R * 2 }[style];
       var lo = TOP + up, hi = Math.max(lo, H() - 130 - down);
       var y0 = lo + Math.random() * (hi - lo);
@@ -168,7 +174,7 @@
         at: function (t) {
           var x = x0 + (x1 - x0) * t, y = y0;
           if (style === 'wave') y += Math.sin(t * Math.PI * 3) * 80;
-          if (style === 'ride') y -= Math.abs(Math.sin(t * Math.PI * 8)) * 16;
+          if (style === 'ride') y -= (1 - Math.cos(t * Math.PI * 12)) * 5;
           if (style === 'gift') y += Math.min(100, Math.pow((t - mark) * 2, 2) * 90);
           if (style === 'loop') {       // base line is the top of the loop
             var k = Math.max(0, Math.min(1, (t - 0.35) / 0.3)), a = k * Math.PI * 2;
@@ -232,13 +238,10 @@
 
     function apply() {
       layer.style.display = on ? '' : 'none';
-      btn.textContent = on ? '🎅 Santa: on' : '🎅 Santa: off';
       cancelAnimationFrame(raf); last = 0;
       if (on && !document.hidden) raf = requestAnimationFrame(frame);
     }
-    function toggle() { on = !on; try { localStorage.setItem('santaRide', on ? '1' : '0'); } catch (e) {} apply(); }
-    btn.onclick = toggle;
-    document.addEventListener('keydown', function (e) { if (e.altKey && e.code === 'KeyS') { e.preventDefault(); toggle(); } });
+    document.addEventListener('keydown', function (e) { if (e.altKey && e.code === 'KeyS') { e.preventDefault(); on = !on; apply(); } });
     document.addEventListener('visibilitychange', apply);
     apply();
   }
