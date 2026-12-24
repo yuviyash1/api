@@ -1,6 +1,8 @@
 (() => {
   window.unfreezeCards?.(); // safe to run again
 
+  const FADE_MS = 2000; // Slower fade-in duration (ms)
+
   // Texture and icicles (inline SVG, no external files)
   const svg = s => `url("data:image/svg+xml,${encodeURIComponent(s)}")`;
 
@@ -22,12 +24,24 @@
     .frozen {
       border: 1.5px solid #9fdcff !important;
       box-shadow: 0 0 0 2px rgba(186,230,253,.6), 0 6px 22px rgba(56,189,248,.35) !important;
+      transition: border-color ${FADE_MS}ms ease, box-shadow ${FADE_MS}ms ease !important;
     }
+    .frozen.frost-init {
+      border-color: transparent !important;
+      box-shadow: none !important;
+    }
+
     .frost-layer {
       position: absolute; inset: 0; z-index: 5;
       border-radius: inherit; overflow: hidden; pointer-events: none;
       --ice: 125,200,245;
       box-shadow: inset 0 0 28px rgba(var(--ice),.55), inset 0 0 8px rgba(255,255,255,.9);
+      opacity: 1;
+      transition: opacity ${FADE_MS}ms ease, box-shadow ${FADE_MS}ms ease;
+    }
+    .frost-layer.frost-layer-init {
+      opacity: 0;
+      box-shadow: none;
     }
     .frost-dark .frost-layer {
       --ice: 190,230,255;
@@ -51,6 +65,12 @@
       position: absolute; top: 0; left: 0; right: 0; height: 22px;
       background: ${icicles('#a8dcf7')} repeat-x;
       opacity: .85;
+      transform: translateY(0);
+      transition: opacity ${FADE_MS}ms ease, transform ${FADE_MS}ms ease;
+    }
+    .frost-layer-init .frost-icicles {
+      opacity: 0;
+      transform: translateY(-8px);
     }
     .frost-dark .frost-icicles { background-image: ${icicles('#e0f4ff')}; }
 
@@ -58,7 +78,13 @@
     .frost-layer::after {
       content: ''; position: absolute; top: 0; bottom: 0; width: 18%; left: -30%;
       background: linear-gradient(100deg, transparent, rgba(var(--ice),.35), transparent);
+      opacity: 1;
+      transition: opacity ${FADE_MS}ms ease;
       animation: frost-glint 6s ease-in-out infinite;
+    }
+    .frost-layer-init::after {
+      opacity: 0;
+      animation: none;
     }
     @keyframes frost-glint { 0%, 55% { left: -30%; } 100% { left: 130%; } }
 
@@ -73,21 +99,43 @@
       100% { transform: translate(18px,240px) rotate(220deg); opacity: 0; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .frost-layer::after, .frost-flake { display: none; }
+      .frozen, .frost-layer, .frost-icicles, .frost-layer::after, .frost-flake {
+        transition: none !important;
+        animation: none !important;
+      }
+      .frost-layer, .frost-icicles { opacity: 1 !important; }
     }
   `;
   document.head.appendChild(style);
+
+  const pendingFade = new Set();
+  let fadeFrame = null;
+
+  const scheduleFade = (card, layer) => {
+    pendingFade.add([card, layer]);
+    if (fadeFrame) return;
+    fadeFrame = requestAnimationFrame(() => {
+      fadeFrame = requestAnimationFrame(() => {
+        pendingFade.forEach(([c, l]) => {
+          c.classList.remove('frost-init');
+          l.classList.remove('frost-layer-init');
+        });
+        pendingFade.clear();
+        fadeFrame = null;
+      });
+    });
+  };
 
   const freeze = card => {
     if (card.querySelector(':scope > .frost-layer')) return;
 
     // Dark cards = Z+ profiles
     const dark = card.matches('.z-plus-card, .from-purple-950');
-    card.classList.add('frozen');
+    card.classList.add('frozen', 'frost-init');
     card.classList.toggle('frost-dark', dark);
 
     const layer = document.createElement('div');
-    layer.className = 'frost-layer';
+    layer.className = 'frost-layer frost-layer-init';
     layer.setAttribute('aria-hidden', 'true');
     layer.innerHTML = '<div class="frost-icicles"></div>';
 
@@ -103,6 +151,7 @@
       layer.appendChild(flake);
     }
     card.appendChild(layer);
+    scheduleFade(card, layer);
   };
 
   const freezeAll = () =>
@@ -116,8 +165,10 @@
 
   window.unfreezeCards = () => {
     observer.disconnect();
+    if (fadeFrame) cancelAnimationFrame(fadeFrame);
+    pendingFade.clear();
     document.querySelectorAll('.frost-layer, #frost-style').forEach(el => el.remove());
-    document.querySelectorAll('.frozen').forEach(el => el.classList.remove('frozen', 'frost-dark'));
+    document.querySelectorAll('.frozen').forEach(el => el.classList.remove('frozen', 'frost-init', 'frost-dark'));
     delete window.unfreezeCards;
   };
 
