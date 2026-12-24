@@ -6,14 +6,14 @@
 
   var CFG = {
     img: 'https://ats.ardon.in/logo/Gemini_Generated_Gif_srczlgsrczlgsrcz.gif',
-    facesRight: true,   // set to false if Santa flies backwards
-    width: 170,         // px
-    speed: 230,         // px per second
-    gifSpeed: 1.3,      // leg movement: 1 = the GIF's own pace, higher = faster
-    whiteCutoff: 232,   // lower it if a white halo remains; raise it if pale parts vanish
-    firstWait: [10, 20], // seconds before the first crossing
-    nextWait: [10, 15],  // seconds between crossings, counted after Santa leaves
-    z: 45               // below the modals (z-50) and toasts
+    facesRight: true,     // set to false if Santa flies backwards
+    width: 170,           // px
+    speed: 230,           // px per second
+    gifSpeed: 1.3,        // leg movement: 1 = the GIF's own pace, higher = faster
+    whiteCutoff: 232,     // lower it if a white halo remains; raise it if pale parts vanish
+    firstWait: [60, 120], // seconds before the first crossing
+    nextWait: [60, 120],  // seconds between crossings, counted after Santa leaves
+    z: 45                 // below the modals (z-50) and toasts
   };
 
   // Make the white around Santa transparent. Only white connected to the frame edge is
