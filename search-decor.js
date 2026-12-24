@@ -2,7 +2,7 @@
   // Running the script again switches the effect off
   if (window.__xmasOff) { window.__xmasOff(); return; }
 
-  const FADE_MS = 1200; // Adjust fade-in duration (ms)
+  const FADE_MS = 10000; // Adjust fade-in duration (ms)
   let retryTimer = null;
   let fadeTimer = null;
 
