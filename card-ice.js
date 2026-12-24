@@ -1,7 +1,7 @@
 (() => {
   window.unfreezeCards?.(); // safe to run again
 
-  const FADE_MS = 2000; // Slower fade-in duration (ms)
+  const FADE_MS = 5000; // Slower fade-in duration (ms)
 
   // Texture and icicles (inline SVG, no external files)
   const svg = s => `url("data:image/svg+xml,${encodeURIComponent(s)}")`;
