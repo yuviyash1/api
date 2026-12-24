@@ -6,15 +6,17 @@
 
   var CFG = {
     img: 'https://ats.ardon.in/logo/Gemini_Generated_Gif_srczlgsrczlgsrcz.gif',
-    facesRight: true,     // set to false if Santa flies backwards
-    width: 170,           // px
-    speed: 230,           // px per second
-    gifSpeed: 1.3,        // leg movement: 1 = the GIF's own pace, higher = faster
-    whiteCutoff: 232,     // lower it if a white halo remains; raise it if pale parts vanish
-    firstWait: [60, 120], // seconds before the first crossing
-    nextWait: [60, 120],  // seconds between crossings, counted after Santa leaves
-    z: 45                 // below the modals (z-50) and toasts
+    facesRight: true,   // set to false if Santa flies backwards
+    width: 170,         // px
+    speed: 230,         // px per second
+    gifSpeed: 1.3,      // leg movement: 1 = the GIF's own pace, higher = faster
+    whiteCutoff: 232,   // lower it if a white halo remains; raise it if pale parts vanish
+    firstWait: [10, 20], // seconds before the first crossing
+    nextWait: [10, 15],  // seconds between crossings, counted after Santa leaves
+    z: 2147483647       // highest possible: in front of every overlay and pop-up
   };
+
+  function log(msg) { console.log('%c🎅 Santa%c ' + msg, 'background:#dc2626;color:#fff;border-radius:4px;padding:2px 6px;font-weight:bold', ''); }
 
   // Make the white around Santa transparent. Only white connected to the frame edge is
   // removed, so the beard and fur trim inside his outline stay.
@@ -78,17 +80,25 @@
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(frames[i].c, 0, 0);
       })();
-    }).catch(function (e) { console.warn('Santa image failed:', e); });
+      log('GIF loaded and ready.');
+    }).catch(function (e) {
+      console.warn('Santa: could not process the GIF, showing it as a plain image.', e);
+      fallback.onerror = function () { console.error('Santa: GIF did not load: ' + CFG.img); };
+      fallback.src = CFG.img; fallback.style.mixBlendMode = 'multiply';
+      canvas.replaceWith(fallback);
+    });
     return { el: canvas, blend: false };
   }
 
   function init() {
     var isView = !!document.getElementById('candidate-header-panel');
     var isSearch = !!document.getElementById('searchForm');
-    if (!isView && !isSearch) return;
+    if (!isView && !isSearch) { log('not a Search or View Candidate page, staying home.'); return; }
+    log('Ho ho ho! Loaded on the ' + (isView ? 'View Candidate' : 'Search') + ' page.');
 
     var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     var on = !reduce;
+    if (reduce) log('hidden because this device asks for reduced motion. Press Alt+S to show him.');
 
     var css = document.createElement('style');
     css.textContent =
@@ -144,7 +154,8 @@
     // Hide everything that would overlap the sidebar, so Santa passes "behind" it
     function sidebarEdge() {
       var el = document.querySelector('aside');
-      return el ? Math.max(0, el.getBoundingClientRect().right) : 0;
+      var right = el ? Math.max(0, el.getBoundingClientRect().right) : 0;
+      return right < W() / 2 ? right : 0;   // never let a wide panel hide him
     }
     var lastEdge = -1;
     function clip() {
@@ -203,8 +214,15 @@
     ];
 
     function nextSegment() {
-      return crossing.apply(null, scenes[scene++ % scenes.length]);
+      var sc = scenes[scene++ % scenes.length];
+      log('flying in now (' + sc[0] + '): ' + sc[2]);
+      return crossing.apply(null, sc);
     }
+
+    // Other overlays may be added later with the same z-index; stay last so Santa is on top
+    function toFront() { if (document.body.lastElementChild !== layer) document.body.appendChild(layer); }
+    setInterval(toFront, 1000);
+    log('first flight in ' + Math.round(wait) + ' seconds.');
 
     function frame(now) {
       raf = requestAnimationFrame(frame);
@@ -212,7 +230,7 @@
       if (!seg) {
         wait -= dt;
         if (wait > 0) return;
-        seg = nextSegment(); seg.start(); santa.style.visibility = '';
+        toFront(); seg = nextSegment(); seg.start(); santa.style.visibility = '';
       }
       seg.t = Math.min(1, seg.t + dt / seg.dur);
       var p = seg.at(seg.t), dx = p.x - pos.x, dy = p.y - pos.y;
@@ -233,6 +251,7 @@
       if (seg.t >= 1) {
         seg = null; wait = between(CFG.nextWait);
         santa.style.visibility = 'hidden'; say.style.opacity = 0;
+        log('left the screen. Back in ' + Math.round(wait) + ' seconds.');
       }
     }
 
