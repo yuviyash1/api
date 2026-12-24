@@ -87,7 +87,7 @@
   card.appendChild(cap);
   added.push(cap);
 
-  add('div', 'xmas-badge', '🎄 Merry Christmas &amp; Happy Hiring! 🎁');
+  add('div', 'xmas-badge', '🎄 Merry Christmas &amp; Happy Sourcing! 🎁');
   add('div', 'xmas-corner', '⛄').style.left = '10px';
   add('div', 'xmas-corner', '🎄').style.left = '46px';
 
