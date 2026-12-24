@@ -76,32 +76,22 @@
   const ctx = canvas.getContext('2d');
   const rand = (min, max) => Math.random() * (max - min) + min;
 
-  // Crack loop timing (ms)
-  const GROW_MS = 2000;
-  const HOLD_MS = 1000;
-  const FADE_MS = 2000;
-  const TOTAL_MS = GROW_MS + HOLD_MS + FADE_MS;
-
   let width = 1;
   let height = 1;
   let crackSegments = [];
   let rimePatches = [];
   let snowflakes = [];
-  let maxOrder = 1;
-  let cycleStart = performance.now();
-  let cycleIndex = 0;
-  let rafId = null;
 
   // Pre-defined ornaments for the little Christmas tree (relative offsets)
   const treeLights = [
-    { dx: -4, dy: -36, color: '#ff4d6d', phase: 0.2 },
-    { dx: 5,  dy: -31, color: '#ffd166', phase: 1.4 },
-    { dx: -9, dy: -24, color: '#4cc9f0', phase: 2.6 },
-    { dx: 2,  dy: -22, color: '#ff595e', phase: 3.8 },
-    { dx: 10, dy: -19, color: '#80ed99', phase: 0.9 },
-    { dx: -13, dy: -12, color: '#ffd166', phase: 2.1 },
-    { dx: -2, dy: -10, color: '#f72585', phase: 4.5 },
-    { dx: 9,  dy: -9,  color: '#4cc9f0', phase: 5.2 }
+    { dx: -4, dy: -36, color: '#ff4d6d', alpha: 0.9 },
+    { dx: 5,  dy: -31, color: '#ffd166', alpha: 0.95 },
+    { dx: -9, dy: -24, color: '#4cc9f0', alpha: 0.85 },
+    { dx: 2,  dy: -22, color: '#ff595e', alpha: 0.9 },
+    { dx: 10, dy: -19, color: '#80ed99', alpha: 0.85 },
+    { dx: -13, dy: -12, color: '#ffd166', alpha: 0.9 },
+    { dx: -2, dy: -10, color: '#f72585', alpha: 0.85 },
+    { dx: 9,  dy: -9,  color: '#4cc9f0', alpha: 0.9 }
   ];
 
   function drawStar(cx, cy, spikes, outerR, innerR) {
@@ -119,12 +109,9 @@
     ctx.fill();
   }
 
-  /**
-   * Draws a crisp, festive little Christmas tree in the bottom-right above the profile footer.
-   */
-  function drawChristmasTree(now) {
-    const cx = width - 34;   // tucked cleanly on the right side
-    const baseY = height - 68; // sits just above the bottom user profile bar
+  function drawChristmasTree() {
+    const cx = width - 34;
+    const baseY = height - 68;
 
     ctx.save();
 
@@ -160,19 +147,17 @@
       ctx.closePath();
       ctx.fill();
 
-      // Subtle icy snow rim along the pine edges
       ctx.strokeStyle = 'rgba(215, 240, 255, 0.38)';
       ctx.lineWidth = 0.9;
       ctx.stroke();
     }
 
-    // Twinkling Christmas ornaments / fairy lights
+    // Static Christmas ornaments / fairy lights
     for (const light of treeLights) {
-      const pulse = 0.55 + 0.45 * Math.sin(now * 0.004 + light.phase);
       ctx.save();
       ctx.shadowColor = light.color;
-      ctx.shadowBlur = 6 * pulse;
-      ctx.globalAlpha = 0.55 + 0.45 * pulse;
+      ctx.shadowBlur = 5;
+      ctx.globalAlpha = light.alpha;
       ctx.fillStyle = light.color;
       ctx.beginPath();
       ctx.arc(cx + light.dx, baseY + light.dy, 1.9, 0, Math.PI * 2);
@@ -180,11 +165,10 @@
       ctx.restore();
     }
 
-    // Glowing gold star on top
-    const starPulse = 0.7 + 0.3 * Math.sin(now * 0.0035);
+    // Static gold star on top
     ctx.save();
     ctx.shadowColor = '#ffd166';
-    ctx.shadowBlur = 10 * starPulse;
+    ctx.shadowBlur = 8;
     ctx.fillStyle = '#ffe082';
     drawStar(cx, baseY - 54, 5, 5.5, 2.3);
     ctx.restore();
@@ -200,7 +184,7 @@
     return { x: 0, y: rand(0, height), angle: rand(-Math.PI * 0.32, Math.PI * 0.32) };
   }
 
-  function buildIceCrack(x, y, angle, segLen, stepsLeft, depth, alpha, order, targetAngle) {
+  function buildIceCrack(x, y, angle, segLen, stepsLeft, depth, alpha, targetAngle) {
     if (stepsLeft <= 0 || depth > 3 || segLen < 4.5) return;
 
     const drift = targetAngle !== null ? (targetAngle - angle) * 0.22 : 0;
@@ -215,10 +199,8 @@
       x2: endX,
       y2: endY,
       width: Math.max(0.45, (3.4 - depth) * 0.44 * Math.max(0.45, stepsLeft / 12)),
-      alpha,
-      order
+      alpha
     });
-    if (order + 1 > maxOrder) maxOrder = order + 1;
 
     if (endX < -10 || endX > width + 10 || endY < -10 || endY > height + 10) return;
 
@@ -230,7 +212,6 @@
       stepsLeft - 1,
       depth,
       alpha * 0.96,
-      order + 0.45,
       targetAngle
     );
 
@@ -245,7 +226,6 @@
         Math.max(3, Math.floor(stepsLeft * 0.55)),
         depth + 1,
         alpha * 0.72,
-        order + 0.65,
         null
       );
     }
@@ -259,8 +239,7 @@
         x2: endX + Math.cos(splinterAngle) * rand(6, 15),
         y2: endY + Math.sin(splinterAngle) * rand(6, 15),
         width: 0.45,
-        alpha: alpha * 0.5,
-        order: order + 0.8
+        alpha: alpha * 0.5
       });
     }
   }
@@ -268,7 +247,6 @@
   function generateFrozenCracks() {
     crackSegments = [];
     rimePatches = [];
-    maxOrder = 1;
 
     const longCount = Math.floor(rand(4, 6));
     for (let i = 0; i < longCount; i++) {
@@ -282,7 +260,6 @@
         Math.floor(rand(15, 20)),
         0,
         rand(0.55, 0.82),
-        rand(0, 0.5),
         root.angle
       );
     }
@@ -299,7 +276,6 @@
         Math.floor(rand(7, 11)),
         0,
         rand(0.38, 0.62),
-        rand(0.2, 0.8),
         root.angle
       );
     }
@@ -315,13 +291,65 @@
         x: Math.random() * width,
         y: Math.random() * height,
         r,
-        vy: 0.35 + layer * 1.15,
-        swayAmp: rand(0.25, 0.85),
-        swaySpeed: rand(0.01, 0.03),
-        phase: rand(0, Math.PI * 2),
         alpha: 0.35 + layer * 0.55,
         isSoft: layer > 0.72
       });
+    }
+  }
+
+  function renderOnce() {
+    ctx.clearRect(0, 0, width, height);
+
+    // 1. Frosted rime haze at random roots
+    for (let i = 0; i < rimePatches.length; i++) {
+      const rp = rimePatches[i];
+      const grad = ctx.createRadialGradient(rp.x, rp.y, 1, rp.x, rp.y, rp.r);
+      grad.addColorStop(0, 'rgba(195, 232, 255, 0.15)');
+      grad.addColorStop(0.55, 'rgba(165, 215, 255, 0.04)');
+      grad.addColorStop(1, 'rgba(165, 215, 255, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 2. Full static ice cracks
+    ctx.save();
+    ctx.lineCap = 'butt';
+    ctx.lineJoin = 'miter';
+    ctx.shadowColor = 'rgba(165, 220, 255, 0.75)';
+    ctx.shadowBlur = 4;
+
+    for (let i = 0; i < crackSegments.length; i++) {
+      const seg = crackSegments[i];
+      ctx.strokeStyle = `rgba(228, 245, 255, ${seg.alpha.toFixed(3)})`;
+      ctx.lineWidth = seg.width;
+      ctx.beginPath();
+      ctx.moveTo(seg.x1, seg.y1);
+      ctx.lineTo(seg.x2, seg.y2);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 3. Static Christmas tree
+    drawChristmasTree();
+
+    // 4. Static scattered snow dots
+    for (let i = 0; i < snowflakes.length; i++) {
+      const f = snowflakes[i];
+      if (f.isSoft) {
+        const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r);
+        g.addColorStop(0, `rgba(255, 255, 255, ${f.alpha.toFixed(3)})`);
+        g.addColorStop(0.55, `rgba(220, 240, 255, ${(f.alpha * 0.55).toFixed(3)})`);
+        g.addColorStop(1, 'rgba(220, 240, 255, 0)');
+        ctx.fillStyle = g;
+      } else {
+        ctx.fillStyle = `rgba(240, 248, 255, ${f.alpha.toFixed(3)})`;
+      }
+
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
 
@@ -344,112 +372,14 @@
       generateFrozenCracks();
       generateSnowfall();
     }
+    renderOnce();
   }
 
-  const easeOutQuad = (t) => 1 - (1 - t) * (1 - t);
-
-  function render(now) {
-    syncBounds(false);
-
-    const totalElapsed = now - cycleStart;
-    const currentCycle = Math.floor(totalElapsed / TOTAL_MS);
-    if (currentCycle !== cycleIndex) {
-      cycleIndex = currentCycle;
-      generateFrozenCracks();
-    }
-
-    const t = totalElapsed % TOTAL_MS;
-    let growth = 1;
-    let globalAlpha = 1;
-
-    if (t < GROW_MS) {
-      growth = easeOutQuad(t / GROW_MS);
-    } else if (t < GROW_MS + HOLD_MS) {
-      growth = 1;
-    } else {
-      growth = 1;
-      globalAlpha = 1 - (t - GROW_MS - HOLD_MS) / FADE_MS;
-    }
-
-    ctx.clearRect(0, 0, width, height);
-
-    // 1. Frosted rime haze at random roots
-    for (let i = 0; i < rimePatches.length; i++) {
-      const rp = rimePatches[i];
-      const radius = rp.r * (0.25 + 0.75 * growth);
-      const grad = ctx.createRadialGradient(rp.x, rp.y, 1, rp.x, rp.y, radius);
-      grad.addColorStop(0, `rgba(195, 232, 255, ${(0.15 * globalAlpha).toFixed(3)})`);
-      grad.addColorStop(0.55, `rgba(165, 215, 255, ${(0.04 * globalAlpha).toFixed(3)})`);
-      grad.addColorStop(1, 'rgba(165, 215, 255, 0)');
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(rp.x, rp.y, radius, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // 2. Crisp long ice cracks
-    const activeOrder = growth * maxOrder;
-    ctx.save();
-    ctx.lineCap = 'butt';
-    ctx.lineJoin = 'miter';
-    ctx.shadowColor = 'rgba(165, 220, 255, 0.75)';
-    ctx.shadowBlur = 4;
-
-    for (let i = 0; i < crackSegments.length; i++) {
-      const seg = crackSegments[i];
-      const p = Math.max(0, Math.min(1, activeOrder - seg.order));
-      if (p <= 0) continue;
-
-      const curX = seg.x1 + (seg.x2 - seg.x1) * p;
-      const curY = seg.y1 + (seg.y2 - seg.y1) * p;
-      const a = seg.alpha * globalAlpha;
-
-      ctx.strokeStyle = `rgba(228, 245, 255, ${a.toFixed(3)})`;
-      ctx.lineWidth = seg.width;
-      ctx.beginPath();
-      ctx.moveTo(seg.x1, seg.y1);
-      ctx.lineTo(curX, curY);
-      ctx.stroke();
-    }
-    ctx.restore();
-
-    // 3. Little glowing Christmas tree
-    drawChristmasTree(now);
-
-    // 4. Continuous layered snowfall
-    for (let i = 0; i < snowflakes.length; i++) {
-      const f = snowflakes[i];
-      f.phase += f.swaySpeed;
-      f.y += f.vy;
-      f.x += Math.sin(f.phase) * f.swayAmp;
-
-      if (f.y > height + f.r + 2) {
-        f.y = -f.r - 2;
-        f.x = Math.random() * width;
-      }
-      if (f.x < -f.r - 2) f.x = width + f.r;
-      if (f.x > width + f.r + 2) f.x = -f.r;
-
-      if (f.isSoft) {
-        const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r);
-        g.addColorStop(0, `rgba(255, 255, 255, ${f.alpha.toFixed(3)})`);
-        g.addColorStop(0.55, `rgba(220, 240, 255, ${(f.alpha * 0.55).toFixed(3)})`);
-        g.addColorStop(1, 'rgba(220, 240, 255, 0)');
-        ctx.fillStyle = g;
-      } else {
-        ctx.fillStyle = `rgba(240, 248, 255, ${f.alpha.toFixed(3)})`;
-      }
-
-      ctx.beginPath();
-      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    rafId = requestAnimationFrame(render);
-  }
+  const onResize = () => syncBounds(false);
+  window.addEventListener('resize', onResize);
 
   window.stopSidebarFrost = () => {
-    if (rafId) cancelAnimationFrame(rafId);
+    window.removeEventListener('resize', onResize);
     const el = document.getElementById(OVERLAY_ID);
     if (el) el.remove();
     sidebar.style.background = prevBg;
@@ -458,5 +388,4 @@
   };
 
   syncBounds(true);
-  rafId = requestAnimationFrame(render);
 })();
