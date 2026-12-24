@@ -1,7 +1,7 @@
 (() => {
   if (window.__frozenOff) { window.__frozenOff(); return; }
 
-  const FADE_MS = 1200; // Adjust fade-in duration (ms)
+  const FADE_MS = 10000; // Adjust fade-in duration (ms)
   let retryTimer = null;
 
   const findCard = () => document.getElementById('searchForm')?.parentElement;
